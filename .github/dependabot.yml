@@ -31,6 +31,15 @@ updates:
         versions: [">= 3.10.0"]
       - dependency-name: "org.apache.maven:maven-plugin-api"
         versions: [">= 3.10.0"]
+  # IT projects pin old dependency versions on purpose; no version or security updates there.
+  - package-ecosystem: "maven"
+    directories:
+      - "/src/it/**"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 0
+    ignore:
+      - dependency-name: "*"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
