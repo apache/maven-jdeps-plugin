@@ -56,7 +56,7 @@ under the License.
     <dependency>
        <groupId>org.codehaus.plexus</groupId>
        <artifactId>plexus-utils</artifactId>
-       <version>3.6.1</version>
+       <version>@version.plexus-utils@</version>
     </dependency>
   </dependencies>
 </project>
