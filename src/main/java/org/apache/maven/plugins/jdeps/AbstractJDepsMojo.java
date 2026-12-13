@@ -33,6 +33,7 @@ import java.util.Set;
 import java.util.StringTokenizer;
 import java.util.jar.JarFile;
 import java.util.jar.Manifest;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.SystemUtils;
@@ -299,7 +300,8 @@ public abstract class AbstractJDepsMojo extends AbstractMojo {
             if (!cp.isEmpty()) {
                 cmd.createArg().setValue("-cp");
 
-                cmd.createArg().setValue(StringUtils.join(cp.iterator(), File.pathSeparator));
+                cmd.createArg()
+                        .setValue(cp.stream().map(Path::toString).collect(Collectors.joining(File.pathSeparator)));
             }
 
         } catch (DependencyResolutionRequiredException e) {
