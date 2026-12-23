@@ -70,6 +70,8 @@ under the License.
     <invokerGroovyVersion>6.0.2</invokerGroovyVersion>
     <mavenVersion>3.9.16</mavenVersion>
     <project.build.outputTimestamp>2025-12-28T19:00:01Z</project.build.outputTimestamp>
+    <!-- each IT forks its own Maven; override with -Dinvoker.parallelThreads=N -->
+    <invoker.parallelThreads>0.75C</invoker.parallelThreads>
   </properties>
 
   <dependencies>
@@ -127,6 +129,20 @@ under the License.
       <scope>test</scope>
     </dependency>
   </dependencies>
+
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-invoker-plugin</artifactId>
+          <configuration>
+            <mavenOpts>-XX:TieredStopAtLevel=1 -XX:+UseSerialGC</mavenOpts>
+          </configuration>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
 
   <profiles>
     <!-- Groovy 4.0.x cannot read JDK 28 class files (GROOVY-12438); Groovy 6 needs Java 17; drop with maven-parent 51 -->
