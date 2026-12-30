@@ -20,6 +20,7 @@ package org.apache.maven.plugins.jdeps;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -137,6 +138,20 @@ public abstract class AbstractJDepsMojo extends AbstractMojo {
     private List<String> dependenciesToAnalyzeExcludes;
 
     /**
+     * Write the module dependency list to this file using jdeps --print-module-deps.
+     * Requires JDK 9 or later and cannot be combined with jdkinternals.
+     */
+    @Parameter(property = "jdeps.depsOutput")
+    private File depsOutput;
+
+    /**
+     * Allow analysis to continue when dependencies cannot be found.
+     * Requires JDK 9 or later.
+     */
+    @Parameter(defaultValue = "false", property = "jdeps.ignoreMissingDeps")
+    private boolean ignoreMissingDeps;
+
+    /**
      * Destination directory for DOT file output.
      */
     @Parameter(property = "jdeps.dotOutput")
@@ -245,11 +260,23 @@ public abstract class AbstractJDepsMojo extends AbstractMojo {
             throw new MojoExecutionException(e.getMessage(), e);
         }
 
+        if (depsOutput != null && jdkinternals) {
+            throw new MojoFailureException("depsOutput cannot be combined with jdkinternals");
+        }
         addJDepsOptions(cmd, dependenciesToAnalyze);
         addJDepsClasses(cmd, dependenciesToAnalyze);
 
         JDepsConsumer consumer = new JDepsConsumer();
         executeJDepsCommandLine(cmd, outputDirectory, consumer);
+        if (depsOutput != null) {
+            try {
+                Path output = depsOutput.toPath().toAbsolutePath();
+                Files.createDirectories(output.getParent());
+                Files.write(output, consumer.getOutput().trim().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            } catch (IOException e) {
+                throw new MojoExecutionException("Unable to write module dependencies to " + depsOutput, e);
+            }
+        }
 
         // @ TODO if there will be more goals, this should be pushed down to AbstractJDKInternals
         if (!consumer.getOffendingPackages().isEmpty()) {
@@ -273,6 +300,12 @@ public abstract class AbstractJDepsMojo extends AbstractMojo {
     }
 
     protected void addJDepsOptions(Commandline cmd, Set<Path> dependenciesToAnalyze) throws MojoFailureException {
+        if (depsOutput != null) {
+            cmd.createArg().setValue("--print-module-deps");
+        }
+        if (ignoreMissingDeps) {
+            cmd.createArg().setValue("--ignore-missing-deps");
+        }
         if (dotOutput != null) {
             cmd.createArg().setValue("-dotoutput");
             cmd.createArg().setFile(dotOutput);
