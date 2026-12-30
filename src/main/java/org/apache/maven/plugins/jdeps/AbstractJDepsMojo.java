@@ -370,8 +370,7 @@ public abstract class AbstractJDepsMojo extends AbstractMojo {
             for (Artifact artifact : project.getArtifacts()) {
                 String versionlessKey = ArtifactUtils.versionlessKey(artifact);
 
-                if (includes.matchesPatternStart(versionlessKey, true)
-                        && !excludes.matchesPatternStart(versionlessKey, true)) {
+                if (includes.matches(versionlessKey, true) && !excludes.matches(versionlessKey, true)) {
                     jdepsClasses.add(artifact.getFile().toPath());
                 }
             }
