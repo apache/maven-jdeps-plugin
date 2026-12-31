@@ -21,10 +21,15 @@ package org.apache.maven.plugins.jdeps;
 import java.lang.reflect.Field;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
+import org.apache.maven.artifact.DefaultArtifact;
+import org.apache.maven.artifact.handler.DefaultArtifactHandler;
+import org.apache.maven.project.MavenProject;
 import org.apache.maven.toolchain.ToolchainManager;
 import org.codehaus.plexus.util.cli.Commandline;
 import org.junit.jupiter.api.Test;
@@ -49,6 +54,37 @@ class AbstractJDepsMojoTest {
         protected Collection<Path> getClassPath() {
             return new HashSet<>();
         }
+    }
+
+    @Test
+    void filtersDependenciesByFullCoordinate() throws Exception {
+        TestJDepsMojo mojo = new TestJDepsMojo(null);
+        DefaultArtifact included = artifact("org.foo", "api");
+        DefaultArtifact excluded = artifact("org.foo", "internal");
+        DefaultArtifact other = artifact("com.example", "api");
+        MavenProject project = new MavenProject();
+        project.setArtifacts(new LinkedHashSet<>(Arrays.asList(included, excluded, other)));
+        setField(mojo, "project", project);
+        setField(mojo, "dependenciesToAnalyzeIncludes", Arrays.asList("org.foo:*"));
+        setField(mojo, "dependenciesToAnalyzeExcludes", Arrays.asList("org.foo:internal"));
+
+        Set<Path> paths = mojo.getDependenciesToAnalyze(false);
+        assertTrue(paths.contains(included.getFile().toPath()));
+        assertFalse(paths.contains(excluded.getFile().toPath()));
+        assertFalse(paths.contains(other.getFile().toPath()));
+    }
+
+    private static DefaultArtifact artifact(String group, String name) {
+        DefaultArtifact artifact =
+                new DefaultArtifact(group, name, "1", "compile", "jar", null, new DefaultArtifactHandler("jar"));
+        artifact.setFile(new java.io.File(group + "-" + name + ".jar"));
+        return artifact;
+    }
+
+    private static void setField(TestJDepsMojo mojo, String name, Object value) throws Exception {
+        Field field = AbstractJDepsMojo.class.getDeclaredField(name);
+        field.setAccessible(true);
+        field.set(mojo, value);
     }
 
     @Test
