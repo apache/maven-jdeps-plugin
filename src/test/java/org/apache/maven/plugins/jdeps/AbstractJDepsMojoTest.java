@@ -51,6 +51,23 @@ class AbstractJDepsMojoTest {
         }
     }
 
+    private static void setField(TestJDepsMojo mojo, String name, Object value) throws Exception {
+        Field field = AbstractJDepsMojo.class.getDeclaredField(name);
+        field.setAccessible(true);
+        field.set(mojo, value);
+    }
+
+    @Test
+    void addsModuleDependencyOptions() throws Exception {
+        TestJDepsMojo mojo = new TestJDepsMojo(null);
+        setField(mojo, "depsOutput", new java.io.File("deps.info"));
+        setField(mojo, "ignoreMissingDeps", true);
+        Commandline cmd = new Commandline();
+        mojo.addJDepsOptions(cmd, new HashSet<>());
+        assertTrue(cmd.toString().contains("--print-module-deps"));
+        assertTrue(cmd.toString().contains("--ignore-missing-deps"));
+    }
+
     @Test
     void testJDKInternalsOptionIsAdded() throws Exception {
         TestJDepsMojo mojo = new TestJDepsMojo(null);
